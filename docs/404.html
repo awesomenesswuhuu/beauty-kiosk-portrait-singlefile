@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Beauty Match Kiosk</title>
+    <style>
+      :root {
+        --bg1:#fff7ed; --bg2:#ffffff; --bg3:#fdf2f8; --text:#111827; --muted:#4b5563;
+        --glass:rgba(255,255,255,0.7); --ring:rgba(255,255,255,0.5);
+        --grad-a:#f59e0b; --grad-b:#ec4899;
+        --maxw: 420px; /* portrait width */
+      }
+      *{box-sizing:border-box}
+      html,body{height:100%;}
+      body{
+        margin:0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji';
+        color:var(--text);
+        background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+      }
+      .viewport{
+        min-height: 100vh;
+        display:flex; align-items:center; justify-content:center;
+        padding: 16px;
+      }
+      .phone{
+        width: min(var(--maxw), 100%);
+        height: calc(100vh - 32px);
+        max-height: 900px;
+        border-radius: 24px;
+        border: 1px solid rgba(0,0,0,0.06);
+        background: linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .scroll{
+        overflow-y: auto;
+        padding: 16px;
+      }
+      .glass{
+        background: var(--glass);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--ring);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(31,41,55,0.08);
+      }
+      .h1{font-weight:300; font-size: 40px; line-height:1.1; margin: 0 0 10px;}
+      .center{text-align:center}
+      .muted{color:var(--muted)}
+      .mt-2{margin-top:8px} .mt-3{margin-top:12px} .mt-4{margin-top:16px} .mt-6{margin-top:24px} .mt-8{margin-top:32px}
+      .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+      .row{display:flex; gap:12px}
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center;
+        border-radius:12px; padding:12px 16px; border:1px solid rgba(0,0,0,0.08);
+        background: var(--glass);
+        transition: transform .15s ease, background .2s ease, box-shadow .2s ease;
+        cursor:pointer; user-select:none;
+      }
+      .btn:hover{ transform:scale(1.02); background:#fff; }
+      .btn:active{ transform:scale(0.99); }
+      .btn-grad{ color:#fff; border:none; background: linear-gradient(90deg, var(--grad-a), var(--grad-b)); box-shadow: 0 8px 20px rgba(236,72,153,0.25); }
+      .btn-outline{ background:#fff; }
+      .btn-full{ width:100%; }
+      .badge{ display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; border:1px solid #e5e7eb; background:#ffffffb3; color:#374151; font-size:12px; }
+      .input{ width:100%; border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; background:#ffffffcc; outline:none; }
+      .input:focus{ border-color:#f9a8d4; }
+      .progress{ width:100%; height:8px; border-radius:999px; background:#e5e7eb; overflow:hidden; }
+      .progress>div{ height:100%; background: linear-gradient(90deg, var(--grad-a), var(--grad-b)); }
+      .aspect-3-4{ position:relative; width:100%; padding-top:133.333%; border-radius:16px; overflow:hidden; background:#f3f4f6; }
+      .aspect-video{ position:relative; width:100%; padding-top:56.25%; border-radius:16px; overflow:hidden; background:#f3f4f6; }
+      .abs{ position:absolute; inset:0; }
+      .scan-beam{ position:absolute; left:0; right:0; top:0; height:80px;
+        background: linear-gradient(to bottom, rgba(236,72,153,0.0), rgba(236,72,153,0.25), rgba(236,72,153,0.0));
+        animation: beam 2.2s ease-in-out infinite;
+      }
+      @keyframes beam { 0%{transform:translateY(-100%)} 50%{transform:translateY(0)} 100%{transform:translateY(-100%)} }
+      .round{ border-radius:999px; box-shadow: 0 6px 14px rgba(0,0,0,0.06); border:1px solid #e5e7eb; }
+      .grid-sw{ display:grid; grid-template-columns:repeat(1, minmax(0,1fr)); gap:12px; }
+      @media(min-width:520px){ .grid-sw{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
+      .note{ font-size:12px; color:#6b7280; background:#ffffffcc; border:1px solid #e5e7eb; border-radius:12px; padding:10px; }
+
+      /* Sticky footer progress */
+      .footer {
+        position: sticky; bottom: 0; left: 0; right: 0; padding: 0 0 8px 0; margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viewport">
+      <div class="phone">
+        <div class="scroll"><div id="root"></div></div>
+      </div>
+    </div>
+
+    <!-- React + ReactDOM (CDN) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel Standalone to run JSX in the browser (no build needed) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Use explicit presets to guarantee JSX transforms -->
+    <script type="text/babel" data-presets="env,react">
+      const { useState, useEffect, useRef, useCallback } = React;
+
+      // Simple in-browser "db"
+      const SKIN_TONES = ["#F8E7DA","#F6DFC6","#F4D7B4","#F4CFA6","#F4C2A1","#F0B895","#E8B4A0","#DCA58B","#CF987A","#C2866A","#B5755B","#A9674F","#9C5A44","#8E4B38","#7F3F2F","#6F3327","#5F2A21"];
+      const pick = a => a[Math.floor(Math.random()*a.length)];
+      const db = {
+        k:'beauty_kiosk_foundations_v4',
+        list(){ try{return JSON.parse(localStorage.getItem(this.k)||'[]')}catch{return []} },
+        save(v){ try{localStorage.setItem(this.k, JSON.stringify(v))}catch{} },
+        clear(){ this.save([]) },
+        gen(){
+          const undertones=['warm','cool','neutral'], coverage=['light','medium','full'], finish=['matte','satin','dewy','natural'], skinTypes=['dry','oily','combination','normal','sensitive'];
+          return { shade_name:'Shade '+Math.random().toString(36).slice(2,6).toUpperCase(), hex_color:pick(SKIN_TONES), undertone:pick(undertones), coverage:pick(coverage), finish:pick(finish), skin_type:pick(skinTypes), confidence_score:Math.round(82+Math.random()*16) };
+        }
+      };
+
+      const Badge = ({children}) => <span className="badge">{children}</span>;
+      const Progress = ({value=0}) => <div className="progress"><div style={{width:value+'%'}}/></div>;
+
+      function WelcomeScreen({ onStart }){
+        return (
+          <div className="glass center">
+            <Badge>Beauty Match</Badge>
+            <h1 className="h1 mt-3">Smart Color Match</h1>
+            <p className="muted">Find your best foundation shade—fast and easy.</p>
+            <div style={{display:'flex',justifyContent:'center',gap:14,color:'#6b7280',marginTop:24}}>
+              <div className="round" style={{padding:10, background:'#ffffffb3', border:'1px solid #e5e7eb'}}>📷</div>
+              <div className="round" style={{padding:10, background:'#ffffffb3', border:'1px solid #e5e7eb'}}>✨</div>
+              <div className="round" style={{padding:10, background:'#ffffffb3', border:'1px solid #e5e7eb'}}>💖</div>
+            </div>
+            <div className="mt-8">
+              <button className="btn btn-grad btn-full" onClick={onStart}>Start</button>
+            </div>
+            <p className="muted" style={{fontSize:12, marginTop:12}}>Simple. Inclusive. Friendly.</p>
+          </div>
+        );
+      }
+
+      function FaceScanner({ onBack, onDone }){
+        const v = useRef(null);
+        const [p, setP] = useState(0);
+        useEffect(() => {
+          let s;
+          (async () => {
+            try {
+              s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+              if (v.current) { v.current.srcObject = s; await v.current.play(); }
+            } catch(e) { /* okay, we simulate */ }
+          })();
+          const id = setInterval(() => setP(x=>Math.min(100, x+1.5)), 80);
+          const t = setTimeout(() => onDone(), 4500);
+          return () => { clearInterval(id); clearTimeout(t); if (s) s.getTracks().forEach(t=>t.stop()); };
+        }, [onDone]);
+        return (
+          <div className="glass">
+            <h1 className="h1">Face Scan</h1>
+            <div className="aspect-3-4 mt-3">
+              <video className="abs" ref={v} playsInline muted />
+              <div className="scan-beam"></div>
+              <div className="abs" style={{border:'2px solid rgba(209,213,219,0.6)', borderRadius:16}}></div>
+            </div>
+            <div className="mt-4">
+              <p className="muted" style={{fontSize:12}}>Checking your undertone…</p>
+              <Progress value={p} />
+            </div>
+            <div className="row mt-6">
+              <button className="btn btn-outline" onClick={onBack}>Back</button>
+              <button className="btn btn-grad" onClick={onDone}>Continue</button>
+            </div>
+          </div>
+        );
+      }
+
+      function EmailCollection({ onBack, onSubmit }){
+        const [email, setEmail] = useState('');
+        const [err, setErr] = useState('');
+        const go = (e) => {
+          e && e.preventDefault();
+          const ok = /.+@.+\..+/.test(email);
+          if (!ok) { setErr('Please enter a valid email.'); return; }
+          onSubmit(email);
+        };
+        return (
+          <div className="glass">
+            <h1 className="h1">Enter your email</h1>
+            <form onSubmit={go}>
+              <input className="input mt-3" type="email" placeholder="you@domain.com" value={email} onChange={e=>{setEmail(e.target.value); setErr('')}} />
+              {err && <div className="mt-2" style={{color:'#ef4444', fontSize:14}}>{err}</div>}
+              <p className="muted" style={{fontSize:12, marginTop:8}}>We’ll send your results and use this at Kiosk 2. Privacy protected.</p>
+              <div className="row mt-6">
+                <button type="button" className="btn btn-outline" onClick={onBack}>Back</button>
+                <button type="submit" className="btn btn-grad">Continue</button>
+              </div>
+            </form>
+          </div>
+        );
+      }
+
+      function FoundationCreator({ onComplete }){
+        const [t, setT] = useState(0);
+        const ref = useRef(onComplete);
+        useEffect(()=>{ ref.current = onComplete }, [onComplete]);
+        useEffect(() => {
+          const D = 90000, start = Date.now();
+          const int = setInterval(()=> setT(Date.now()-start), 200);
+          const half = setTimeout(()=> db.save(Array.from({length:5}).map(()=> db.gen())), Math.min(45000, D*0.5));
+          const timer = setTimeout(()=> ref.current && ref.current(), D);
+          return () => { clearInterval(int); clearTimeout(half); clearTimeout(timer); };
+        }, []);
+        const pct = Math.min(100, Math.round((t/90000)*100));
+        const lines = ["Looking at undertones…","Measuring depth…","Balancing color…","Choosing coverage and finish…","Mixing shades…"];
+        const idx = Math.min(lines.length-1, Math.floor((pct/100)*lines.length));
+        return (
+          <div className="footer">
+            <div className="glass">
+              <div style={{display:'flex', justifyContent:'space-between', fontSize:12, color:'#374151', marginBottom:8}}>
+                <span>Creating your foundation shades</span><span>{pct}%</span>
+              </div>
+              <Progress value={pct} />
+              <div className="muted" style={{fontSize:12, marginTop:8}}>{lines[idx]}</div>
+            </div>
+          </div>
+        );
+      }
+
+      function PersonalInfoForm({ onBack }){
+        const [f, setF] = useState({skin_type:'',preferred_coverage:'',preferred_finish:'',skin_concerns:'',current_foundation_brand:'',foundation_shade_match_issues:''});
+        const u=(k,v)=> setF(s=>({...s,[k]:v}));
+        return (
+          <div className="glass">
+            <h1 className="h1">Your info</h1>
+            <div className="mt-3">
+              <input className="input mt-2" placeholder="Skin type (dry/oily/combination/normal/sensitive)" value={f.skin_type} onChange={e=>u('skin_type',e.target.value)} />
+              <input className="input mt-2" placeholder="Preferred coverage (light/medium/full)" value={f.preferred_coverage} onChange={e=>u('preferred_coverage',e.target.value)} />
+              <input className="input mt-2" placeholder="Preferred finish (matte/satin/dewy/natural)" value={f.preferred_finish} onChange={e=>u('preferred_finish',e.target.value)} />
+              <input className="input mt-2" placeholder="Skin concerns (acne, redness, etc.)" value={f.skin_concerns} onChange={e=>u('skin_concerns',e.target.value)} />
+              <input className="input mt-2" placeholder="Current foundation brand" value={f.current_foundation_brand} onChange={e=>u('current_foundation_brand',e.target.value)} />
+              <input className="input mt-2" placeholder="Shade match issues you've had" value={f.foundation_shade_match_issues} onChange={e=>u('foundation_shade_match_issues',e.target.value)} />
+            </div>
+            <div className="row mt-6">
+              <button className="btn btn-outline" onClick={onBack}>Back to menu</button>
+              <button className="btn btn-grad" onClick={onBack}>Save</button>
+            </div>
+          </div>
+        );
+      }
+
+      function VideoPlayer({ onBack }){
+        const r=useRef(null);
+        useEffect(()=>{ r.current && r.current.play().catch(()=>{}); },[]);
+        return (
+          <div className="glass">
+            <h1 className="h1">Video (90s)</h1>
+            <div className="aspect-video mt-3">
+              <video className="abs" ref={r} loop muted controls>
+                <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div className="mt-4">
+              <button className="btn btn-grad btn-full" onClick={onBack}>Back to menu</button>
+            </div>
+          </div>
+        );
+      }
+
+      function RobotInfo({ onBack }){
+        const Step = ({label}) => (
+          <div className="row" style={{alignItems:'center'}}>
+            <div className="round" style={{width:40,height:40,display:'grid',placeItems:'center',background:'#f3f4f6'}}>
+              <div style={{width:18,height:18,borderRadius:'50%',background:'#d1d5db'}}></div>
+            </div>
+            <span>{label}</span>
+          </div>
+        );
+        return (
+          <div className="glass">
+            <h1 className="h1">What happens at Kiosk 2?</h1>
+            <div className="row mt-3" style={{alignItems:'center'}}>
+              <div className="round" style={{padding:10, background:'#ffffffb3', border:'1px solid #e5e7eb'}}>🤖</div>
+              <p className="muted" style={{fontSize:12}}>Here’s how we make your samples.</p>
+            </div>
+            <div className="mt-3" style={{display:'grid', gap:12}}>
+              <Step label="Robot places an empty vial" />
+              <Step label="Adds base and pigments" />
+              <Step label="Mixes the blend" />
+              <Step label="Seals and labels it" />
+            </div>
+            <button className="btn btn-grad btn-full mt-4" onClick={onBack}>Back to menu</button>
+          </div>
+        );
+      }
+
+      function MakeupGame({ onBack, onDiscount }){
+        const c=useRef(null), [score,setScore]=useState(0), [run,setRun]=useState(true);
+        const basket=useRef({x:140,y:380,w:50,h:18}), items=useRef([]), loop=useRef(null);
+        useEffect(()=>{
+          const W=320,H=420, ctx=c.current.getContext('2d');
+          const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+          function spawn(){ items.current.push({x:rand(10,W-10),y:-10,vy:rand(2,4),r:7})}
+          function draw(){ ctx.clearRect(0,0,W,H); ctx.fillStyle='rgba(0,0,0,0.04)'; ctx.fillRect(0,0,W,H);
+            ctx.fillStyle='rgba(31,41,55,0.9)'; ctx.fillRect(basket.current.x,basket.current.y,basket.current.w,basket.current.h);
+            ctx.fillStyle='rgba(236,72,153,0.7)'; items.current.forEach(it=>{ it.y+=it.vy; ctx.beginPath(); ctx.arc(it.x,it.y,it.r,0,Math.PI*2); ctx.fill();
+              if(it.y+it.r>=basket.current.y && it.x>=basket.current.x && it.x<=basket.current.x+basket.current.w){ it.y=H+100; setScore(s=>s+1); } });
+            items.current=items.current.filter(it=>it.y<H+20);
+          }
+          function tick(){ if(!run) return; if(Math.random()<0.06) spawn(); draw(); loop.current=requestAnimationFrame(tick); }
+          tick(); return ()=> cancelAnimationFrame(loop.current);
+        },[run]);
+        useEffect(()=>{
+          const onMove=(e)=>{ const r=c.current.getBoundingClientRect(); const x=(e.clientX||(e.touches?.[0]?.clientX??0))-r.left;
+            const W=320; basket.current.x=Math.max(0,Math.min(W-basket.current.w,x-basket.current.w/2)); };
+          window.addEventListener('mousemove',onMove); window.addEventListener('touchmove',onMove,{passive:true});
+          return ()=>{ window.removeEventListener('mousemove',onMove); window.removeEventListener('touchmove',onMove); };
+        },[]);
+        useEffect(()=>{ const d=Math.min(15,Math.floor(score/3)*3); onDiscount && onDiscount(d); },[score,onDiscount]);
+        return (
+          <div className="glass">
+            <h1 className="h1">Play the game</h1>
+            <div className="row" style={{justifyContent:'space-between'}}><span className="muted" style={{fontSize:12}}>Score: {score}</span><span className="muted" style={{fontSize:12}}>Discount up to 15%</span></div>
+            <div className="round mt-2" style={{overflow:'hidden',border:'1px solid #e5e7eb'}}><canvas ref={c} width="320" height="420" style={{width:'100%', touchAction:'none'}}></canvas></div>
+            <div className="row mt-4">
+              <button className="btn btn-outline" onClick={()=>setRun(r=>!r)}>{run?'Pause':'Resume'}</button>
+              <button className="btn btn-grad" onClick={onBack}>Back to menu</button>
+            </div>
+          </div>
+        );
+      }
+
+      function FoundationResults({ discount=0, onNew }){
+        const items = db.list();
+        const Swatch = ({f}) => (
+          <div className="glass">
+            <div className="round" style={{width:80,height:80,margin:'0 auto',background:f.hex_color}}></div>
+            <div className="center" style={{marginTop:12}}>
+              <div style={{fontSize:14, fontWeight:600}}>{f.shade_name}</div>
+              <div className="muted" style={{fontSize:12}}>{f.undertone} • {f.coverage} • {f.finish}</div>
+              <div className="muted" style={{fontSize:12}}>Skin: {f.skin_type} • Confidence: {f.confidence_score}%</div>
+            </div>
+          </div>
+        );
+        return (
+          <div className="glass">
+            <h1 className="h1">Your matches</h1>
+            <p className="muted" style={{fontSize:12}}>Here are 5 shades picked for you. Go to <b>Kiosk 2</b> to get samples.</p>
+            {discount>0 && <div className="glass mt-3" style={{fontSize:14}}>🎉 You earned a <b>{discount}%</b> discount in the game!</div>}
+            <div className="grid-sw mt-3">{items.map((f,i)=> <Swatch key={i} f={f} />)}</div>
+            <div className="note mt-4">We emailed your results. Show the email at Kiosk 2.</div>
+            <button className="btn btn-grad btn-full mt-4" onClick={onNew}>New session</button>
+          </div>
+        );
+      }
+
+      function ChoiceScreen({ onDoneAnalysis, onExit, onDiscount }){
+        const [v,setV]=useState('menu');
+        const done = useCallback(()=> onDoneAnalysis(), [onDoneAnalysis]);
+        return (
+          <>
+            <FoundationCreator onComplete={done} />
+            {v==='menu' && (
+              <div className="glass">
+                <h1 className="h1">While you wait (~90s)…</h1>
+                <div className="grid2 mt-3">
+                  <button className="btn btn-grad" onClick={()=>setV('form')}>Your Info</button>
+                  <button className="btn btn-grad" onClick={()=>setV('video')}>Watch Video</button>
+                  <button className="btn btn-grad" onClick={()=>setV('robot')}>About Kiosk 2</button>
+                  <button className="btn btn-grad" onClick={()=>setV('game')}>Play Game</button>
+                </div>
+                <button className="btn btn-outline btn-full mt-4" onClick={onExit}>Exit</button>
+              </div>
+            )}
+            {v==='form'  && <PersonalInfoForm onBack={()=>setV('menu')} />}
+            {v==='video' && <VideoPlayer onBack={()=>setV('menu')} />}
+            {v==='robot' && <RobotInfo onBack={()=>setV('menu')} />}
+            {v==='game'  && <MakeupGame onBack={()=>setV('menu')} onDiscount={onDiscount} />}
+          </>
+        );
+      }
+
+      function App(){
+        const [step, setStep] = useState('welcome');
+        const [discount, setDiscount] = useState(0);
+        useEffect(()=>{ db.clear(); },[]);
+        const startNew = () => { setDiscount(0); db.clear(); setStep('welcome'); };
+        return (
+          <div style={{display:'grid', gap:12}}>
+            {step==='welcome' && <WelcomeScreen onStart={()=>setStep('scan')} />}
+            {step==='scan'    && <FaceScanner onBack={()=>setStep('welcome')} onDone={()=>setStep('email')} />}
+            {step==='email'   && <EmailCollection onBack={()=>setStep('scan')} onSubmit={()=>setStep('choices')} />}
+            {step==='choices' && <ChoiceScreen onDoneAnalysis={()=>setStep('results')} onExit={()=>setStep('welcome')} onDiscount={setDiscount} />}
+            {step==='results' && <FoundationResults discount={discount} onNew={startNew} />}
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+  </body>
+</html>
